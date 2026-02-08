@@ -61,27 +61,52 @@ history = model.fit(X, y, epochs=50, batch_size=1, verbose=1)
 
 print("Training complete.")
 
-# ✅ Step 7: Test with New Student Data
-print("\nTesting with a new student example...")
-# New student data (4 semesters)
-# This student has improving stats
-new_student = np.array([
-    [6.2, 72, 1, 6.6, 76, 2, 7.1, 80, 3, 7.6, 85, 4]
-])
+# ✅ Step 7: Test with Interactive User Input
+print("\n" + "="*40)
+print("   INTERACTIVE PLACEMENT PREDICTION")
+print("="*40)
 
-# Normalize using same scaler
-new_student = scaler.transform(new_student)
+try:
+    print("\nPlease enter the details for the 4th (Current) Semester:")
+    cgpa = float(input("Enter CGPA (e.g., 7.5): "))
+    attendance = float(input("Enter Attendance % (e.g., 85): "))
+    skills = int(input("Enter Number of Skills learned (e.g., 3): "))
 
-# Reshape
-new_student = new_student.reshape(1, timesteps, features)
+    # For the presentation, we simulate the previous 3 semesters' data 
+    # based on the current input to show a 'trend'.
+    # In a full-scale app, you would collect all 4 semesters.
+    new_student_data = [
+        [cgpa * 0.85, attendance * 0.85, max(0, skills - 2)], # Semester 1
+        [cgpa * 0.90, attendance * 0.90, max(0, skills - 1)], # Semester 2
+        [cgpa * 0.95, attendance * 0.95, skills],            # Semester 3
+        [cgpa, attendance, skills]                           # Semester 4 (Current)
+    ]
+    
+    new_student = np.array([new_student_data])
 
-# Predict
-prediction = model.predict(new_student)
-prob = prediction[0][0]
+    # Reshape to (1, 12) for the scaling (scaler was fit on 12 features)
+    new_student_flat = new_student.reshape(1, -1)
+    
+    # Normalize using the same scaler
+    new_student_scaled = scaler.transform(new_student_flat)
 
-print(f"Placement Probability: {prob:.4f}")
+    # Reshape back to (1, timesteps, features) for LSTM
+    new_student_final = new_student_scaled.reshape(1, timesteps, features)
 
-if prob > 0.5:
-    print("✅ Student is likely to be placed")
-else:
-    print("❌ Student is not likely to be placed")
+    # Predict
+    prediction = model.predict(new_student_final, verbose=0)
+    prob = prediction[0][0]
+
+    print("\n" + "-"*30)
+    print(f"Placement Probability: {prob:.4f} ({prob*100:.2f}%)")
+
+    if prob > 0.5:
+        print("✅ RESULT: Student is likely to be placed")
+    else:
+        print("❌ RESULT: Student is NOT likely to be placed")
+    print("-"*30)
+
+except ValueError:
+    print("\n❌ Error: Invalid input! Please enter numbers only.")
+except Exception as e:
+    print(f"\n❌ An error occurred: {e}")
