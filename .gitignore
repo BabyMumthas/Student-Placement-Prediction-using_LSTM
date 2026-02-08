@@ -1,0 +1,6 @@
+venv/
+presentation_details.md
+.idea/
+.vscode/
+__pycache__/
+*.pyc
